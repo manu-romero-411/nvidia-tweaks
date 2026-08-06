@@ -1,5 +1,14 @@
 # nvidia-tweaks
 
+Forked from the original work by Vasiliy Stelmachenok (ventureoo). Special thanks to him! :)
+
+The nvidia-tweaks.conf file is a merge of the original one with my configuration, which works fine on my notebook:
+
+* **Model**: Asus TUF A15 FA507NVR
+* **CPU**: AMD Ryzen 7 7435HS (no Radeon iGPU)
+* **RAM**: 32 GB DDR5
+* **GPU**: Nvidia GeForce RTX 4060 Mobile/Max-Q, with 8 GB of VRAM
+
 ## Description
 
 nvidia-tweaks is a set of tweaks and workarounds for the Linux version of the
@@ -147,7 +156,7 @@ All of the optional tweaks mentioned above should be applied according to your
 preferences. This will probably require editing
 `/etc/modprobe.d/nvidia-tweaks.conf` and adding the appropriate parameters.
 
-## Some tips from me
+## Some tips from the original repo's owner
 
 ### Do not use the Force Composition Pipeline to eliminate with tearing
 
