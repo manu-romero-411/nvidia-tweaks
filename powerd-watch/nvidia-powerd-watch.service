@@ -1,0 +1,11 @@
+[Unit]
+Description=Run nvidia-powerd only while a process requests it
+
+[Service]
+EnvironmentFile=/etc/nvidia-powerd-watch.conf
+ExecStart=/usr/local/bin/nvidia-powerd-watch
+ExecStopPost=systemctl --no-ask-password stop ${POWERD_UNIT}
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

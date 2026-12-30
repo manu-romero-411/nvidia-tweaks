@@ -1,0 +1,13 @@
+// Let a group start and stop nvidia-powerd, and nothing else, without root.
+polkit.addRule(function (action, subject) {
+    const group = "nvidia-powerd";
+    const unit = "nvidia-powerd.service";
+    const verbs = ["start", "stop"];
+
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === unit &&
+        verbs.indexOf(action.lookup("verb")) !== -1 &&
+        subject.isInGroup(group)) {
+        return polkit.Result.YES;
+    }
+});

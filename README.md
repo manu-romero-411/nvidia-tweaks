@@ -401,6 +401,45 @@ See more:
 
 https://download.nvidia.com/XFree86/Linux-x86_64/565.57.01/README/dynamicboost.html
 
+### Running nvidia-powerd only when a game needs it
+
+On some laptops ``nvidia-powerd`` causes stutter, but without it the GPU stays
+at its base TDP. ``powerd-watch`` is a user service that keeps it stopped and
+runs it only while a process started with ``NVIDIA_POWERD=1`` is alive:
+
+```
+NVIDIA_POWERD=1 some-heavy-game
+```
+
+In Steam, set the launch options to ``NVIDIA_POWERD=1 %command%``.
+
+To install it, from the root of this repository:
+
+```
+sudo install -Dm755 powerd-watch/nvidia_powerd_watch.py /usr/local/bin/nvidia-powerd-watch
+sudo install -Dm644 powerd-watch/nvidia-powerd-watch.conf -t /etc/
+sudo install -Dm644 powerd-watch/nvidia-powerd-watch.service -t /etc/systemd/user/
+sudo install -Dm644 powerd-watch/50-nvidia-powerd-watch.rules -t /etc/polkit-1/rules.d/
+sudo groupadd -rf nvidia-powerd
+sudo usermod -aG nvidia-powerd "$USER"
+sudo systemctl disable --now nvidia-powerd
+systemctl --user daemon-reload
+systemctl --user enable --now nvidia-powerd-watch
+```
+
+The polkit rule lets members of the ``nvidia-powerd`` group start and stop that
+service, and nothing else, without root. Settings are in
+``/etc/nvidia-powerd-watch.conf``.
+
+Notes:
+
+- The variable must be set when the process starts. A script that has been
+  running for a while and then replaces itself with ``exec`` is not detected.
+- Child processes inherit the variable, so ``nvidia-powerd`` keeps running until
+  the last of them exits.
+- While the service is active it owns ``nvidia-powerd``: it is stopped at login
+  and whenever the last process requesting it exits.
+
 ## Firejail + NVIDIA
 
 For 3D acceleration to work properly via NVIDIA GPU inside Firejail starting
