@@ -25,21 +25,32 @@ Install the driver from a package repository, not from the ``.run`` file. Debian
 13 only packages the 550 branch, so for 620 use
 [NVIDIA's repository](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/620/).
 
-Then copy the configuration and reboot:
+Then run the installer as your user, and reboot. It asks for ``sudo`` when it
+needs it:
 
 ```
-git clone https://github.com/manu-romero-411/nvidia-tweaks.git
-cd nvidia-tweaks
-sudo cp nvidia-tweaks.conf /etc/modprobe.d/
-sudo cp 60-nvidia.rules /etc/udev/rules.d/
-sudo update-initramfs -u
+curl -fsSL https://raw.githubusercontent.com/manu-romero-411/nvidia-tweaks/main/install.sh | bash
 ```
 
-* ``nvidia-tweaks.conf`` sets the kernel module options. Each one is explained in
-  the file.
-* ``60-nvidia.rules`` creates the device nodes and enables runtime power
+To uninstall everything:
+
+```
+curl -fsSL https://raw.githubusercontent.com/manu-romero-411/nvidia-tweaks/main/install.sh | bash -s uninstall
+```
+
+From a clone of this repository, use ``./install.sh`` and
+``./install.sh uninstall``.
+
+It installs:
+
+* ``nvidia-tweaks.conf``: kernel module options, each one explained in the file.
+  If the ``nvidia.conf`` of the driver package sets the same option, that one
+  wins.
+* ``60-nvidia-tweaks.rules``: creates the device nodes and enables runtime power
   management. It comes from
   [negativo17](https://github.com/negativo17/nvidia-kmod-common/blob/master/60-nvidia.rules).
+* ``powerd-watch``, described below. ``nvidia-powerd`` is disabled at boot, and
+  uninstalling does not enable it again.
 
 Guides for older drivers recommend options that are no longer needed with 620:
 
@@ -79,23 +90,10 @@ NVIDIA_POWERD=1 some-heavy-game
 
 In Steam, set the launch options to ``NVIDIA_POWERD=1 %command%``.
 
-To install it, from the root of this repository:
-
-```
-sudo install -Dm755 powerd-watch/nvidia_powerd_watch.py /usr/local/bin/nvidia-powerd-watch
-sudo install -Dm644 powerd-watch/nvidia-powerd-watch.conf -t /etc/
-sudo install -Dm644 powerd-watch/nvidia-powerd-watch.service -t /etc/systemd/user/
-sudo install -Dm644 powerd-watch/50-nvidia-powerd-watch.rules -t /etc/polkit-1/rules.d/
-sudo groupadd -rf nvidia-powerd
-sudo usermod -aG nvidia-powerd "$USER"
-sudo systemctl disable --now nvidia-powerd
-systemctl --user daemon-reload
-systemctl --user enable --now nvidia-powerd-watch
-```
-
 The polkit rule lets members of the ``nvidia-powerd`` group start and stop that
-service, and nothing else, without root. Settings are in
-``/etc/nvidia-powerd-watch.conf``.
+service, and nothing else, without root. The installer adds your user to it.
+Settings are in ``/etc/nvidia-powerd-watch.conf``, which is kept when you
+reinstall.
 
 Notes:
 
