@@ -43,36 +43,50 @@ def scan(entry: bytes) -> Iterator[int | None]:
         yield match
 
 
-def wait_for_exit(pid: int) -> None:
-    """Block, without polling, until a process exits."""
+def wait_for_exit(pid: int, timeout: float | None) -> None:
+    """Block, without polling, until a process exits or the timeout expires."""
     try:
         pidfd = os.pidfd_open(pid)
     except ProcessLookupError:
         return
     try:
-        select.select([pidfd], [], [])
+        select.select([pidfd], [], [], timeout)
     finally:
         os.close(pidfd)
 
 
+def systemctl(verb: str, unit: str) -> bool:
+    """Run a systemctl verb on a unit and tell whether it succeeded.
+
+    Failures are reported by systemctl itself in the journal.
+    """
+    command = ["systemctl", "--no-ask-password", verb, unit]
+    return subprocess.run(command, check=False).returncode == 0
+
+
 def main() -> None:
-    """Keep the unit running exactly while a matching process is alive."""
+    """Keep the unit running while a matching process is alive.
+
+    The unit is stopped only after a delay without matches: launching a game
+    can spawn several short-lived processes, and systemd refuses to start a
+    unit that is restarted too often.
+    """
     unit = os.environ["POWERD_UNIT"]
     interval = float(os.environ["POLL_INTERVAL"])
+    stop_delay = float(os.environ["STOP_DELAY"])
     running = None  # Unknown at startup, so the first scan always sets it.
+    last_seen = float("-inf")
     for pid in scan(os.environb[b"WATCH_ENTRY"]):
-        wanted = pid is not None
-        if wanted != running:
-            verb = "start" if wanted else "stop"
-            # Failures are reported by systemctl itself in the journal.
-            subprocess.run(
-                ["systemctl", "--no-ask-password", verb, unit], check=False
-            )
-            running = wanted
-        if pid is None:
-            time.sleep(interval)
-        else:
-            wait_for_exit(pid)
+        if pid is not None:
+            running = running or systemctl("start", unit)
+            # If it could not start, wake up to try again.
+            wait_for_exit(pid, None if running else interval)
+            last_seen = time.monotonic()
+            continue
+        if running is not False and time.monotonic() - last_seen >= stop_delay:
+            systemctl("stop", unit)
+            running = False
+        time.sleep(interval)
 
 
 if __name__ == "__main__":
